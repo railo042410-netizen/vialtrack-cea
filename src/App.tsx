@@ -22,8 +22,15 @@ import { COLOR_PALETTES, ColorPaletteId } from './utils/colorPalette';
 
 type ActiveView = 'instructor' | 'office';
 
+// Enlace directo para abrir el Panel de Oficina en cualquier dispositivo:
+// https://vialtrack-cea.vercel.app/?view=office
+const FORCE_OFFICE =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('view') === 'office';
+
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>(() => {
+    if (FORCE_OFFICE) return 'office';
     const isMobile = window.matchMedia('(max-width: 767px)').matches;
     return isMobile && !dataService.isMasterLicenseActive()
       ? 'instructor'
@@ -76,6 +83,7 @@ export default function App() {
   // En celular, solo la licencia maestra habilita también el Panel de Oficina.
   useEffect(() => {
     const enforceMobileView = () => {
+      if (FORCE_OFFICE) return;
       if (
         window.matchMedia('(max-width: 767px)').matches &&
         !dataService.isMasterLicenseActive()
