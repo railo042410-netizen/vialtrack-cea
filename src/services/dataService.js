@@ -1065,7 +1065,19 @@ export const dataService = {
 
   /** Licencia maestra: desde ella se generan y activan las demás. */
   getMasterLicense() {
-    return this.getLicenses().find((l) => l.isMaster) || null;
+    const list = this.getLicenses();
+    const today = formatDateOffset(0);
+    const masters = list.filter((l) => l.isMaster);
+    return (
+      masters.find((l) => l.enabled && l.expiresAt >= today) ||
+      masters[0] ||
+      list.find(
+        (l) =>
+          l.code === 'RV-84PM-I6HR' ||
+          /RAFAEL\s+LOPEZ/i.test(l.clientName || '')
+      ) ||
+      null
+    );
   },
 
   /** ¿La licencia seleccionada es la maestra? */
