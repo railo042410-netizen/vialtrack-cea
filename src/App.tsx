@@ -30,7 +30,7 @@ const FORCE_OFFICE =
 
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>(() => {
-    if (FORCE_OFFICE) return 'office';
+    if (FORCE_OFFICE && dataService.isMasterLicenseActive()) return 'office';
     const isMobile = window.matchMedia('(max-width: 767px)').matches;
     return isMobile && !dataService.isMasterLicenseActive()
       ? 'instructor'
@@ -79,6 +79,13 @@ export default function App() {
     setIsLicensed(dataService.isDeviceLicensed());
     setInstructorReady(dataService.isInstructorSessionValid());
   }, [cloudSync.dataVersion]);
+
+  // Solo la licencia maestra puede usar el Panel de Oficina.
+  useEffect(() => {
+    if (activeView === 'office' && !isMasterLicense) {
+      setActiveView('instructor');
+    }
+  }, [isMasterLicense, activeView]);
 
   // En celular, solo la licencia maestra habilita también el Panel de Oficina.
   useEffect(() => {
@@ -181,38 +188,40 @@ export default function App() {
             aria-label="Vistas principales"
             className="hidden md:flex items-center gap-8 h-full"
           >
-            <button
-              type="button"
-              onClick={() => {
-                if (!officeAllowed) {
-                  showToast('Esta licencia pertenece a otro equipo de oficina');
-                  return;
+            {isMasterLicense && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!officeAllowed) {
+                    showToast('Esta licencia pertenece a otro equipo de oficina');
+                    return;
+                  }
+                  if (selectedLicense) {
+                    dataService.bindOfficeDevice(selectedLicense);
+                  }
+                  setActiveView('office');
+                }}
+                style={
+                  activeView === 'office'
+                    ? { color: 'var(--accent-text)' }
+                    : undefined
                 }
-                if (selectedLicense) {
-                  dataService.bindOfficeDevice(selectedLicense);
-                }
-                setActiveView('office');
-              }}
-              style={
-                activeView === 'office'
-                  ? { color: 'var(--accent-text)' }
-                  : undefined
-              }
-              className={`relative h-full inline-flex items-center gap-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
-                activeView === 'office'
-                  ? ''
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Panel de Oficina ({records.length})</span>
-              {activeView === 'office' && (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-0.5 rounded-t-full"
-                  style={{ backgroundImage: 'var(--accent-gradient)' }}
-                />
-              )}
-            </button>
+                className={`relative h-full inline-flex items-center gap-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  activeView === 'office'
+                    ? ''
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Panel de Oficina ({records.length})</span>
+                {activeView === 'office' && (
+                  <span
+                    className="absolute inset-x-0 bottom-0 h-0.5 rounded-t-full"
+                    style={{ backgroundImage: 'var(--accent-gradient)' }}
+                  />
+                )}
+              </button>
+            )}
 
             <button
               type="button"
