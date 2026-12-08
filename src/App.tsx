@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ClipboardEdit,
   KeyRound,
@@ -60,6 +60,7 @@ export default function App() {
   });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showLicenseSwitcher, setShowLicenseSwitcher] = useState(false);
+  const userNavigatedRef = useRef(false);
   const [isLicensed, setIsLicensed] = useState<boolean>(() =>
     dataService.isDeviceLicensed()
   );
@@ -86,6 +87,14 @@ export default function App() {
       setActiveView('instructor');
     }
   }, [isMasterLicense, activeView]);
+
+  // Al cargar/recuperar la licencia maestra, abre el Panel de Oficina
+  // salvo que el usuario ya haya elegido una vista manualmente.
+  useEffect(() => {
+    if (isMasterLicense && !userNavigatedRef.current) {
+      setActiveView('office');
+    }
+  }, [isMasterLicense]);
 
   // En celular, solo la licencia maestra habilita también el Panel de Oficina.
   useEffect(() => {
@@ -130,8 +139,11 @@ export default function App() {
     setIsLicensed(true);
     setRecords(dataService.getRecords());
     setInstructorReady(dataService.isInstructorSessionValid());
+    const master = dataService.isMasterLicenseActive();
     setActiveView(
-      window.matchMedia('(min-width: 768px)').matches ? 'office' : 'instructor'
+      master || window.matchMedia('(min-width: 768px)').matches
+        ? 'office'
+        : 'instructor'
     );
   };
 
@@ -199,6 +211,7 @@ export default function App() {
                   if (selectedLicense) {
                     dataService.bindOfficeDevice(selectedLicense);
                   }
+                  userNavigatedRef.current = true;
                   setActiveView('office');
                 }}
                 style={
@@ -225,7 +238,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveView('instructor')}
+              onClick={() => {
+                userNavigatedRef.current = true;
+                setActiveView('instructor');
+              }}
               style={
                 activeView === 'instructor'
                   ? { color: 'var(--accent-text)' }
@@ -357,6 +373,7 @@ export default function App() {
             onDeleteRecord={handleDeleteRecord}
             onClearAll={handleClearAll}
             onNavigateToForm={() => {
+              userNavigatedRef.current = true;
               setActiveView('instructor');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -366,6 +383,7 @@ export default function App() {
             onRecordSaved={handleRecordSaved}
             activePaletteInk={activePaletteMeta.inkHex}
             onNavigateToOffice={() => {
+              userNavigatedRef.current = true;
               setActiveView('office');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -374,6 +392,7 @@ export default function App() {
           <InstructorAccessGate
             onActivated={() => setInstructorReady(true)}
             onNavigateToOffice={() => {
+              userNavigatedRef.current = true;
               setActiveView('office');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -391,6 +410,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 if (selectedLicense) dataService.bindOfficeDevice(selectedLicense);
+                userNavigatedRef.current = true;
                 setActiveView('office');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
@@ -417,6 +437,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
+              userNavigatedRef.current = true;
               setActiveView('instructor');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
